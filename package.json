@@ -1,0 +1,19 @@
+{
+  "name": "andaaz-se",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Andaaz Se – AI-Powered Traditional Recipe Generator",
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "scripts": {
+    "install:all": "npm install --prefix server && npm install --prefix client",
+    "dev:server": "npm run dev --prefix server",
+    "dev:client": "npm run dev --prefix client",
+    "dev": "node scripts/dev.js",
+    "build": "npm run build --prefix client",
+    "build:prod": "npm run install:all && npm run build",
+    "start": "npm start --prefix server"
+  }
+}

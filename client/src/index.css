@@ -1,0 +1,249 @@
+@import "tailwindcss";
+
+@theme {
+  --color-sandalwood: #f5e6cc;
+  --color-ivory: #fbf7f0;
+  --color-cream: #f5e6cc;
+  --color-cream-soft: #fbf7f0;
+  --color-beige: #ead5b3;
+  --color-beige-deep: #d4b991;
+  --color-turmeric: #d9a21b;
+  --color-saffron: #d9a21b;
+  --color-terracotta: #b85c38;
+  --color-terracotta-dark: #934425;
+  --color-leaf: #486b35;
+  --color-sage: #486b35;
+  --color-maroon: #702b35;
+  --color-red-oxide: #6c2723;
+  --color-brown: #331c11;
+  --color-brown-muted: #5d4030;
+  --font-display: "Lora", "Noto Serif Tamil", Georgia, serif;
+  --font-tamil: "Noto Serif Tamil", "Noto Sans Tamil", serif;
+  --font-sans: "Source Sans 3", "Noto Sans Tamil", system-ui, -apple-system, sans-serif;
+  --font-hand: "Caveat", cursive;
+}
+
+:root {
+  --brand-color: #b85c38;
+  color-scheme: light;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  margin: 0;
+  font-family: var(--font-sans);
+  font-size: 16px;
+  line-height: 1.6;
+  background-color: #f5e6cc;
+  /* Subtle handmade paper & warm linen weave */
+  background-image:
+    repeating-linear-gradient(
+      0deg,
+      rgba(112, 43, 53, 0.015) 0px,
+      rgba(112, 43, 53, 0.015) 1px,
+      transparent 1px,
+      transparent 28px
+    ),
+    radial-gradient(circle at 20% 10%, rgba(251, 247, 240, 0.65), transparent 55%);
+  color: #331c11;
+  accent-color: var(--brand-color);
+  -webkit-font-smoothing: antialiased;
+}
+
+h1, h2, h3, .font-display {
+  font-family: var(--font-display);
+}
+
+.font-tamil {
+  font-family: var(--font-tamil);
+}
+
+.font-hand {
+  font-family: var(--font-hand);
+}
+
+/* Aged handmade paper / notebook sheet */
+.paper-sheet {
+  background-color: #fbf7f0;
+  border: 1px solid #d4b991;
+  box-shadow: 0 2px 10px rgba(51, 28, 17, 0.06);
+}
+
+/* Ruled vintage recipe notebook page */
+.notebook-ruled {
+  background-color: #fbf7f0;
+  background-image:
+    linear-gradient(90deg, transparent 44px, rgba(184, 92, 56, 0.22) 44px, rgba(184, 92, 56, 0.22) 46px, transparent 46px),
+    repeating-linear-gradient(
+      180deg,
+      transparent 0px,
+      transparent 31px,
+      rgba(212, 185, 145, 0.45) 31px,
+      rgba(212, 185, 145, 0.45) 32px
+    );
+  border: 1px solid #cfa978;
+  box-shadow:
+    0 1px 0 #e6d2b4,
+    0 8px 24px -12px rgba(51, 28, 17, 0.2);
+}
+
+/* Red oxide ancestral floor surface */
+.red-oxide-floor {
+  background-color: #6b2420;
+  background-image:
+    radial-gradient(circle at 25% 30%, rgba(184, 92, 56, 0.22), transparent 50%),
+    radial-gradient(circle at 80% 75%, rgba(45, 14, 12, 0.45), transparent 55%);
+}
+
+/* Vintage teak wood surface */
+.teak-wood {
+  background-color: #3d2314;
+  background-image: repeating-linear-gradient(
+    90deg,
+    rgba(255, 236, 204, 0.02) 0px,
+    rgba(255, 236, 204, 0.02) 2px,
+    transparent 2px,
+    transparent 14px
+  );
+}
+
+/* Cotton saree border stripe (Sungudi / Kanjeevaram inspired) */
+.saree-border {
+  height: 5px;
+  background: repeating-linear-gradient(
+    90deg,
+    #702b35 0px,
+    #702b35 20px,
+    #d9a21b 20px,
+    #d9a21b 26px,
+    #486b35 26px,
+    #486b35 42px,
+    #d9a21b 42px,
+    #d9a21b 48px
+  );
+}
+
+/* Gentle Editorial Image Hover */
+.editorial-photo {
+  transition: transform 420ms ease, filter 420ms ease;
+}
+.editorial-photo:hover {
+  transform: scale(1.025);
+}
+
+/* Kolam Stroke Draw Animation */
+@keyframes kolamDraw {
+  from {
+    stroke-dashoffset: 620;
+    opacity: 0.4;
+  }
+  to {
+    stroke-dashoffset: 0;
+    opacity: 1;
+  }
+}
+
+.kolam-stroke-animate {
+  stroke-dasharray: 620;
+  stroke-dashoffset: 0;
+  animation: kolamDraw 2.2s ease-out forwards;
+}
+
+/* Gentle rising steam from clay pot */
+@keyframes steamRise {
+  0% {
+    transform: translateY(4px) scaleY(0.95);
+    opacity: 0.25;
+  }
+  50% {
+    transform: translateY(-4px) scaleY(1.05);
+    opacity: 0.65;
+  }
+  100% {
+    transform: translateY(-10px) scaleY(1);
+    opacity: 0.15;
+  }
+}
+
+.steam-animate-1 {
+  animation: steamRise 3.2s ease-in-out infinite;
+}
+.steam-animate-2 {
+  animation: steamRise 3.6s ease-in-out 0.9s infinite;
+}
+
+@keyframes pageFadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.page-enter {
+  animation: pageFadeIn 320ms ease-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .kolam-stroke-animate,
+  .steam-animate-1,
+  .steam-animate-2,
+  .page-enter,
+  .editorial-photo {
+    animation: none !important;
+    transition: none !important;
+    transform: none !important;
+  }
+}
+
+:focus-visible {
+  outline: 3px solid #702b35;
+  outline-offset: 2px;
+}
+
+input:user-invalid,
+textarea:user-invalid {
+  border-color: #9b1c1c;
+}
+
+progress.andaaz-progress {
+  width: 100%;
+  height: 10px;
+  border-radius: 4px;
+  overflow: hidden;
+  accent-color: #702b35;
+  border: 1px solid #d4b991;
+  background-color: #ead5b3;
+}
+
+@supports not (accent-color: #702b35) {
+  progress.andaaz-progress {
+    -webkit-appearance: none;
+    appearance: none;
+  }
+  progress.andaaz-progress::-webkit-progress-bar {
+    background-color: #ead5b3;
+    border-radius: 4px;
+  }
+  progress.andaaz-progress::-webkit-progress-value {
+    background-color: #702b35;
+  }
+  progress.andaaz-progress::-moz-progress-bar {
+    background-color: #702b35;
+  }
+}
+
+@media print {
+  body {
+    background: #ffffff !important;
+  }
+  .no-print {
+    display: none !important;
+  }
+}

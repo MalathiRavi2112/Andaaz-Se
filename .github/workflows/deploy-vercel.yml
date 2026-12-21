@@ -1,0 +1,36 @@
+name: Deploy frontend to Vercel
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: vercel-production
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      VERCEL_ORG_ID: team_G0zPAKn1gX7JHuSJmWpH5FjM
+      VERCEL_PROJECT_ID: prj_4nANEAt5Gp4iFWCLesPmgQUN4AD9
+      VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Pull production settings
+        run: npx --yes vercel@69.6.0 pull --yes --environment=production --token="$VERCEL_TOKEN"
+      - name: Build frontend
+        run: npx --yes vercel@69.6.0 build --prod --token="$VERCEL_TOKEN"
+      - name: Deploy to production
+        run: npx --yes vercel@69.6.0 deploy --prebuilt --prod --token="$VERCEL_TOKEN"

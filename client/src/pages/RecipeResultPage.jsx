@@ -530,19 +530,20 @@ export default function RecipeResultPage() {
         </section>
       </div>
 
-      {/* பாட்டியின் குரல் – Original Voice Recording & Evidence */}
+      {/* Original media and transcript */}
       <section className="paper-sheet p-6 sm:p-8 space-y-5">
         <div className="border-b border-beige-deep pb-3">
           <p className="font-tamil text-base font-bold text-maroon">பாட்டியின் குரல்</p>
           <h2 className="font-display text-2xl font-bold text-brown">
-            Original Voice Recording & Transcript
+            {recipe.videoUrl ? 'Original Video & Transcript' : 'Original Voice Recording & Transcript'}
           </h2>
         </div>
 
         {recipe.audioUrl && (
           <div className="rounded-sm border border-beige-deep bg-sandalwood/55 p-4 space-y-2 no-print">
             <p className="text-xs font-semibold uppercase tracking-wider text-maroon flex items-center gap-1.5">
-              <Mic className="h-3.5 w-3.5" /> Listen to Paati’s Original Voice
+              <Mic className="h-3.5 w-3.5" />
+              {recipe.videoUrl ? 'Audio from the video' : 'Listen to Paati’s Original Voice'}
             </p>
             <audio src={resolveMediaUrl(recipe.audioUrl)} controls className="w-full" />
           </div>
@@ -585,7 +586,9 @@ export default function RecipeResultPage() {
               </ul>
             ) : (
               <p className="text-sm text-brown-muted">
-                Created from voice recording (no video frames).
+                {recipe.videoUrl
+                  ? 'No cooking actions were detected in this video.'
+                  : 'This audio recording has no video frames.'}
               </p>
             )}
           </div>

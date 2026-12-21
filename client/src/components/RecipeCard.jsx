@@ -1,8 +1,10 @@
 import { Link } from 'react-router-dom';
-import { Calendar, Utensils, ListChecks, Trash2, ArrowUpRight, Heart, Mic } from 'lucide-react';
+import { Calendar, Utensils, ListChecks, Trash2, ArrowUpRight, Heart, Mic, Video } from 'lucide-react';
 import { resolveMediaUrl } from '../services/api';
 
 export default function RecipeCard({ recipe, onDelete, onToggleFavorite }) {
+  // Narrated videos also have an extracted audio track.
+  const MediaIcon = recipe.videoUrl ? Video : Mic;
   const imageSrc = resolveMediaUrl(
     recipe.recipeImageUrl || recipe.thumbnailUrl || '/images/tamil-brass-uruli.jpg'
   );
@@ -25,9 +27,10 @@ export default function RecipeCard({ recipe, onDelete, onToggleFavorite }) {
           }}
           className="editorial-photo h-44 sm:h-full w-full object-cover"
         />
-        {recipe.audioUrl && (
+        {(recipe.videoUrl || recipe.audioUrl) && (
           <span className="absolute left-2 bottom-2 inline-flex items-center gap-1 rounded-sm bg-brown/85 px-2 py-0.5 text-[10px] font-semibold text-sandalwood">
-            <Mic className="h-3 w-3 text-turmeric" /> Voice
+            <MediaIcon className="h-3 w-3 text-turmeric" aria-hidden="true" />
+            {recipe.videoUrl ? 'Video' : 'Voice'}
           </span>
         )}
       </div>

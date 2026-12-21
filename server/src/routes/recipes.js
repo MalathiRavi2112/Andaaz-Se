@@ -12,6 +12,7 @@ import { analyzeCookingFrames } from '../services/visionService.js';
 import { generateStructuredRecipe } from '../services/llmService.js';
 import { generateDemoRecipeAnalysis } from '../services/demoService.js';
 import { isLiveAiConfigured, resolveAiProvider } from '../services/aiProvider.js';
+import { checkGeminiQuota } from '../services/geminiQuota.js';
 
 const router = express.Router();
 const processingJobs = new Map();
@@ -206,7 +207,12 @@ async function runProcessingPipeline({ jobId, userId, file, dishHint, mode }) {
       progress: 100,
       error: err?.message || 'Processing failed. Please try again.',
       message: err?.message || 'Processing failed.',
+      ...(err.code === 'GEMINI_RATE_LIMIT' && { code: err.code, retryAt: err.retryAt }),
     });
+    safeUnlink(file.path);
+    safeUnlink(extractedAudioPath);
+    await fs.promises.rm(path.join(FRAMES_DIR, jobId), { force: true, recursive: true })
+      .catch((error) => console.error('Could not clean up failed recipe frames:', error));
   } finally {
     // If original uploaded audio file was separate from extracted mp3, clean only temporary extracted mp3 when audio-only used original
     if (!probeSafe(file.path) && extractedAudioPath) {
@@ -273,8 +279,8 @@ const uploadMediaFields = videoUpload.fields([
   { name: 'media', maxCount: 1 },
 ]);
 
-router.post('/process', requireAuth, (req, res) => {
-  uploadMediaFields(req, res, (uploadErr) => {
+router.post('/process', requireAuth, (req, res, next) => {
+  uploadMediaFields(req, res, async (uploadErr) => {
     if (uploadErr) {
       const message =
         uploadErr.code === 'LIMIT_FILE_SIZE'
@@ -301,6 +307,22 @@ router.post('/process', requireAuth, (req, res) => {
           'No AI API key is configured in server/.env. Add GEMINI_API_KEY or OPENAI_API_KEY for live transcription and recipe synthesis, or switch to Demo Mode.',
         code: 'MISSING_API_KEY',
       });
+    }
+
+    if (mode === 'live' && resolveAiProvider().provider === 'gemini') {
+      try {
+        // A narrated video can require transcription, frame analysis and recipe generation.
+        await checkGeminiQuota({ requests: 3 });
+      } catch (error) {
+        safeUnlink(uploadedFile.path);
+        if (error.code !== 'GEMINI_RATE_LIMIT') return next(error);
+        const retryAfter = Math.max(1, Math.ceil((error.retryAt - Date.now()) / 1000));
+        return res.set('Retry-After', String(retryAfter)).status(429).json({
+          error: error.message,
+          code: error.code,
+          retryAt: error.retryAt,
+        });
+      }
     }
 
     const jobId = uuidv4();

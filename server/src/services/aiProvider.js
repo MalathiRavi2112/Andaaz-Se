@@ -1,4 +1,5 @@
 import OpenAI from 'openai';
+import { checkGeminiQuota, upstreamRateLimit } from './geminiQuota.js';
 
 export function resolveAiProvider() {
   const explicitGemini = process.env.GEMINI_API_KEY?.trim();
@@ -58,19 +59,38 @@ export async function callGemini({
   for (const targetModel of candidateModels) {
     const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(
       targetModel
-    )}:generateContent`;
+    )}`;
+    const headers = { 'Content-Type': 'application/json', 'x-goog-api-key': apiKey };
+    await checkGeminiQuota();
+    const tokenResponse = await fetch(`${url}:countTokens`, {
+      method: 'POST',
+      headers,
+      body: JSON.stringify({
+        generateContentRequest: {
+          model: `models/${targetModel}`,
+          contents: body.contents,
+          systemInstruction: body.systemInstruction,
+        },
+      }),
+    });
+    const tokenData = await tokenResponse.json().catch(() => ({}));
+    if (tokenResponse.status === 429) throw upstreamRateLimit(tokenResponse, tokenData);
+    if (!tokenResponse.ok || !Number.isSafeInteger(tokenData.totalTokens)) {
+      lastError = new Error('Gemini could not count the recording tokens. Please try again.');
+      if (tokenResponse.status >= 500) continue;
+      throw lastError;
+    }
 
     for (let attempt = 0; attempt < 2; attempt += 1) {
-      const response = await fetch(url, {
+      await checkGeminiQuota({ tokens: tokenData.totalTokens, consume: true });
+      const response = await fetch(`${url}:generateContent`, {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'x-goog-api-key': apiKey,
-        },
+        headers,
         body: JSON.stringify(body),
       });
 
       const data = await response.json().catch(() => ({}));
+      if (response.status === 429) throw upstreamRateLimit(response, data);
       if (response.ok) {
         return (
           data?.candidates?.[0]?.content?.parts
@@ -85,7 +105,6 @@ export async function callGemini({
       lastError = new Error(errMsg);
 
       const isTransient =
-        response.status === 429 ||
         response.status === 503 ||
         response.status === 500 ||
         /high demand|temporarily|try again/i.test(errMsg);

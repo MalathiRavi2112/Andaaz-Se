@@ -18,6 +18,26 @@ export default function UploadRecipePage() {
   const [isUploading, setIsUploading] = useState(false);
   const [job, setJob] = useState(null);
   const [error, setError] = useState('');
+  const [retryAt, setRetryAt] = useState(0);
+  const [remainingSeconds, setRemainingSeconds] = useState(0);
+
+  const retryBlocked = mode === 'live' && remainingSeconds > 0;
+  const retryTime = retryAt ? new Date(retryAt).toLocaleTimeString([], {
+    hour: 'numeric', minute: '2-digit', second: '2-digit',
+  }) : '';
+
+  const showQuotaRetry = (deadline) => {
+    setRetryAt(deadline);
+    setRemainingSeconds(Math.max(0, Math.ceil((deadline - Date.now()) / 1000)));
+  };
+
+  useEffect(() => {
+    if (remainingSeconds <= 0) return;
+    const timeout = setTimeout(() => {
+      setRemainingSeconds(Math.max(0, Math.ceil((retryAt - Date.now()) / 1000)));
+    }, 1000);
+    return () => clearTimeout(timeout);
+  }, [retryAt, remainingSeconds]);
 
   useEffect(() => {
     recipesApi
@@ -53,7 +73,12 @@ export default function UploadRecipePage() {
         } else if (currentJob.status === 'failed') {
           clearInterval(pollTimerRef.current);
           pollTimerRef.current = null;
-          setError(currentJob.error || 'Processing failed. Please try again.');
+          if (currentJob.code === 'GEMINI_RATE_LIMIT' && currentJob.retryAt) {
+            setJob(null);
+            showQuotaRetry(currentJob.retryAt);
+          } else {
+            setError(currentJob.error || 'Processing failed. Please try again.');
+          }
         }
       } catch (err) {
         clearInterval(pollTimerRef.current);
@@ -65,12 +90,14 @@ export default function UploadRecipePage() {
 
   const handleGenerate = async (e) => {
     e.preventDefault();
+    if (retryBlocked) return;
     if (!file) {
       setError('Please record Paati’s voice or upload an audio / video file first.');
       return;
     }
 
     setError('');
+    if (mode === 'live') setRetryAt(0);
     setIsUploading(true);
     setUploadPercent(0);
     setJob(null);
@@ -100,7 +127,12 @@ export default function UploadRecipePage() {
       startPolling(res.jobId);
     } catch (err) {
       setIsUploading(false);
-      setError(extractErrorMessage(err, 'Failed to process recording.'));
+      const response = err.response?.data;
+      if (response?.code === 'GEMINI_RATE_LIMIT' && response.retryAt) {
+        showQuotaRetry(response.retryAt);
+      } else {
+        setError(extractErrorMessage(err, 'Failed to process recording.'));
+      }
     }
   };
 
@@ -234,6 +266,21 @@ export default function UploadRecipePage() {
             </div>
           )}
 
+          {mode === 'live' && retryAt > 0 && (
+            <div className="rounded-md border border-turmeric bg-ivory p-4 text-sm text-brown">
+              <p role="status">
+                {retryBlocked
+                  ? `Live AI is at capacity. Try again at ${retryTime}, or use Demo Mode now.`
+                  : 'You can retry live AI now.'}
+              </p>
+              {retryBlocked && (
+                <p role="timer">
+                  Retry in {Math.floor(remainingSeconds / 60)}m {remainingSeconds % 60}s
+                </p>
+              )}
+            </div>
+          )}
+
           <div className="flex flex-wrap items-center justify-between gap-4 border-t border-beige-deep pt-4">
             <p className="text-xs text-brown-muted flex items-center gap-1.5">
               <Sparkles className="h-4 w-4 text-terracotta" aria-hidden="true" />
@@ -243,7 +290,7 @@ export default function UploadRecipePage() {
 
             <button
               type="submit"
-              disabled={!file || isBusy}
+              disabled={!file || isBusy || retryBlocked}
               className="inline-flex items-center gap-2 rounded-md bg-maroon px-7 py-3 text-base font-semibold text-ivory hover:bg-terracotta disabled:opacity-50 transition-colors min-h-[52px] cursor-pointer"
             >
               {isBusy ? (
